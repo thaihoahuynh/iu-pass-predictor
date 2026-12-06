@@ -3,6 +3,10 @@
     "downloaded_utc": "2026-12-06T07:15:49Z",
     "url": "https://celestrak.org/NORAD/elements/gp.php?CATNR=20580&FORMAT=tle"
   },
+  "25338": {
+    "downloaded_utc": "2026-12-06T10:54:32Z",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?CATNR=25338&FORMAT=tle"
+  },
   "25544": {
     "downloaded_utc": "2026-12-06T07:15:36Z",
     "url": "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=tle"
@@ -82,5 +86,9 @@
   "59112": {
     "downloaded_utc": "2026-12-06T07:15:44Z",
     "url": "https://celestrak.org/NORAD/elements/gp.php?CATNR=59112&FORMAT=tle"
+  },
+  "67683": {
+    "downloaded_utc": "2026-12-06T10:54:31Z",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?CATNR=67683&FORMAT=tle"
   }
 }

@@ -23,13 +23,13 @@ python -m venv .venv
 | `python -m iupass.fetch celestrak [--refresh]` | CelesTrak TLE snapshot → `data/raw/celestrak/`, `data/manifest.csv` (cached; `--refresh` only re-downloads files older than 2 h) |
 | `python -m iupass.fetch spacetrack` | Space-Track `gp_history` (10 days) for `tle_age.satellites` – **one** login + **one** query; credentials from `.env` (`SPACETRACK_USER`, `SPACETRACK_PASS`, never committed) |
 | `python -m iupass.fetch dedupe` | remove re-issued duplicate epochs from cached Space-Track files and the manifest |
-| `python -m iupass.satnogs stations` / `candidates` / `select` | nearest online SatNOGS stations; `good` observations of the 3 nearest (one query per station, ≤ 5 pages, ≥ 2 s apart, counted per NORAD locally); newest 15 observations of the top-2 satellites + waterfalls of the 3 highest passes each. All cached in `data/raw/satnogs/`; `--offline` forbids any request |
+| `python -m iupass.satnogs stations` / `candidates` / `select` | nearest online SatNOGS stations; `good` observations of the 3 nearest (one query per station, ≤ 5 pages, ≥ 2 s apart, counted per NORAD locally); newest 15 observations of the top-2 satellites + waterfalls of the 3 highest passes each, plus the 3 highest client-2.x (UTC-axis) passes of configured satellites with a near-continuous signal. All cached in `data/raw/satnogs/`; `--offline` forbids any request |
 | `python -m iupass predict --norad 25544 --days 7` | pass table (AOS/TCA/LOS in UTC+7, max El, Doppler UHF/S/X) for any satellite |
 
 ## Repository layout
 
 ```
-config.yaml          station, bands, satellite list (21: 5 VLEO, 6 LEO, 5 MEO, 5 GEO), time window, WP4 set
+config.yaml          station, bands, satellite list (23: 6 VLEO, 7 LEO, 5 MEO, 5 GEO), time window, WP4 set
 iupass/fetch.py      CelesTrak / Space-Track download with cache, manifest, de-duplication
 iupass/frames.py     TEME→ECEF (GMST-82, ω×r), WGS-84, ENU, Az/El/range/range-rate  (own code)
 iupass/kepler.py     two-body propagator (Kepler eq. by Newton, f-g functions), RIC errors, J2 rates  (own code)
@@ -61,12 +61,12 @@ demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
 
 ## Main results (snapshot 2026-12-06, window 2026-12-07 → 12-14 UTC)
 
-* **Coordinate chain vs skyfield** (21 satellites × 600 epochs): max difference 4·10⁻⁷ ° and
+* **Coordinate chain vs skyfield** (23 satellites × 600 epochs): max difference 4·10⁻⁷ ° and
   4 mm in range when UT1−UTC is taken from IERS; 0.0056 ° / 39 m when UT1 = UTC is assumed.
 * **Kepler vs SGP4** (initialised from the SGP4 state): 1 km exceeded after 7 min (ISS),
   8 min (VNREDSat-1), 1.8 h (GPS), 4.4 h (VINASAT-1). Initialising from TLE *mean* elements is
   already 6–15 km off at t = 0. ΔRAAN after 1 day: SGP4 −4.956°, J2 formula −4.954° (ISS).
-* **Pass schedule**: 259 rows (254 passes + 5 GEO "always visible"). AOS/LOS agree with
+* **Pass schedule**: 295 rows (290 passes + 5 GEO "always visible"). AOS/LOS agree with
   `skyfield.find_events` to ≤ 0.36 s (mean 0.07 s), max-El to ≤ 0.0033°; at our AOS skyfield's own
   altitude is 10.00000° vs 10.001° at its AOS, so the residual is skyfield's search tolerance.
   ISS Doppler ±10 kHz (UHF), ±50 kHz (S), ±187 kHz (X); X-band Doppler rate up to 3.4 kHz/s.
@@ -88,9 +88,24 @@ demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
   agree. *Tier 2* (the measurement): the client removes the TLE Doppler while recording, so the
   waterfall shows the residual `c0 + f_D(t+Δt) − f_D(t)`; fitting Δt to the extracted trace gives
   for NOAA 15 (137.62 MHz) Δt = +0.21 ± 0.43 s and +0.09 ± 0.57 s, i.e. measured TCA = TLE TCA
-  within 1 s and an in-track error of +1.6 ± 3.2 km / +0.7 ± 4.3 km for 8–11 h old TLEs,
+  within 1 s and an in-track error of +1.6 ± 3.2 (stat.) ± 14.9 (syst.) km / +0.7 ± 4.3 ± 14.9 km
+  for 8–11 h old TLEs,
   consistent with WP4. KNACKSAT-2 (9k6 FSK bursts) leaves no continuous trace; the strong trace in
   obs 15490258 is rejected (rms 189 Hz, shape not an along-track shift – probably another object).
+  Both WP5 satellites were added to `config.yaml` (comment "WP5 validation satellite") and are in
+  the 7-day schedule.
+  *UTC-axis check (no assumption on the recording start):* among the cached good observations of
+  the 3 Bangkok stations (Mahanakorn's newest 125 cover 2024-03 → 2026-10, INSTED's 2026-10 → 12),
+  there is **no METEOR-M2 3/4 pass** (INSTED is UHF-only, Mahanakorn has none) and the only
+  client-2.x observations of a configured satellite with a near-continuous signal are 7 ISS SSTV
+  passes (Robot-36, 437.55 MHz, Oct 2026). The 3 highest were downloaded (3 requests) and **none is
+  usable**: SSTV is FM, so the strongest spectral component moves with the picture tones
+  (1.2–2.3 kHz) rather than only with Doppler, and the signal comes in ~30 s image bursts with
+  little or no data within ±60 s of TCA. The formal fits (Δt = −6.9 s and −9.8 s, i.e. −53/−75 km
+  for a 12–36 h ISS TLE) are therefore rejected. **So no tier-2 result free of the start-time
+  assumption exists in this data set**; the NOAA 15 results carry a ±2 s systematic (±14.9 km,
+  column `sys_in_track_km`). Note that the UTC axes show recording lags of 1.5–2 s on KNACKSAT-2
+  and 4.2–5.7 s on the ISS passes at INSTED, so ±2 s may be optimistic for other stations.
 
 ## Data sources and limitations
 

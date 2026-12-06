@@ -24,6 +24,7 @@ the viridis colours are inverted back to relative power.
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timezone
 
 import matplotlib
@@ -41,6 +42,7 @@ from .frames import Station, doppler_hz, dut1_seconds
 from .passes import PassFinder
 from .satnogs import CACHE_DIR, load_selected
 
+FM_LIKE = {"SSTV", "FM", "AFSK", "FSK", "GFSK", "GMSK"}   # peak frequency depends on the modulation
 TS = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
 UTC = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
@@ -253,6 +255,11 @@ def fit_waterfall(o, hz) -> dict:
         max(PassFinder(st, sat, dut1).find(t.min() - 900, t.max() + 900, 20.0),
             key=lambda p: p["los"] - p["aos"]), {})
     vel = float(np.linalg.norm(st.observe(sat, np.array([tca_tle["tca_unix"]]), dut1)["v_teme"]))
+    # Systematic timing uncertainty: without a UTC axis the recording start must be assumed equal to
+    # the scheduled start; client 2.x UTC axes show it is really 1.5-2 s late -> ±2 s. With a UTC
+    # axis only the axis calibration remains (half a waterfall row).
+    sys_dt = 2.0 if wf["time_src"].startswith("observation start") else 0.5 * out["time_res_s"]
+    out.update({"purpose": o.get("purpose", ""), "sys_dt_s": sys_dt})
     out.update({"tca_tle_utc": UTC(tca_tle["tca_unix"]), "max_el_deg": tca_tle["max_el_deg"],
                 "tle_age_h": (t.mean() - tle_epoch_unix(sat)) / 3600.0, "v_km_s": vel})
     if len(pts_t) >= 25:
@@ -267,6 +274,7 @@ def fit_waterfall(o, hz) -> dict:
         out.update({"dt_s": dt, "sigma_dt_s": sdt, "c0_hz": c0, "rms_hz": rms,
                     "tca_measured_utc": UTC(tca_tle["tca_unix"] - dt),
                     "in_track_km": vel * dt, "sigma_in_track_km": vel * sdt,
+                    "sys_in_track_km": vel * sys_dt,
                     "amp_hz": float(np.ptp(model(dt)))})
         tp = t[pts_t] - (tca_tle["tca_unix"] - dt)
         reasons = []
@@ -274,6 +282,11 @@ def fit_waterfall(o, hz) -> dict:
             reasons.append(f"rms {rms:.0f} Hz > 1.5 px: trace shape not explained by an along-track shift")
         if not ((tp < -30).sum() >= 10 and (tp > 30).sum() >= 10):
             reasons.append("trace does not cover both sides of TCA")
+        if (np.abs(tp) < 60).sum() < 20:
+            reasons.append("too few points within ±60 s of TCA, where the residual is sensitive to Δt")
+        if str(o.get("transmitter_mode")) in FM_LIKE:
+            reasons.append(f"{o.transmitter_mode} is FM-type: the strongest component moves with the "
+                           "modulation (e.g. SSTV tones 1.2-2.3 kHz), not only with Doppler")
         out["accepted"] = not reasons
         out["note"] = "; ".join(reasons)
     else:
@@ -312,7 +325,8 @@ def overlay_figure(r: dict, path) -> None:
     ax[1].axhline(P["tca_tle"] - t0, color="b", ls=":", lw=1, label=f"TCA from TLE {r['tca_tle_utc'][11:]}")
     if r["accepted"]:
         ax[1].axhline(P["tca_tle"] - r["dt_s"] - t0, color="r", lw=1,
-                      label=f"TCA measured {r['tca_measured_utc'][11:]}\nin-track {r['in_track_km']:+.1f} ± {r['sigma_in_track_km']:.1f} km")
+                      label=f"TCA measured {r['tca_measured_utc'][11:]}\nin-track {r['in_track_km']:+.1f} ± {r['sigma_in_track_km']:.1f} (stat.)"
+                            f" ± {r['sys_in_track_km']:.1f} (syst.) km")
     ax[1].axvline(0, color="k", lw=0.6)
     ax[1].set(xlabel="Doppler (kHz)", title="Predicted Doppler (our ρ̇, observation TLE)")
     ax[1].legend(fontsize=7, loc="upper right")
@@ -334,6 +348,8 @@ def tier2(obs: pd.DataFrame) -> pd.DataFrame:
 
 
 def run() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")     # notes contain Δ, ± (cp1252 consoles)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     obs = load_selected()
@@ -347,7 +363,8 @@ def run() -> None:
         t2 = tier2(obs)
         print("\nTier 2 (waterfall residual Doppler fits):")
         cols = [c for c in ["obs_id", "norad", "max_el_deg", "tle_age_h", "time_source", "rec_start_lag_s",
-                            "n_points", "dt_s", "sigma_dt_s", "in_track_km", "sigma_in_track_km", "c0_hz",
+                            "n_points", "dt_s", "sigma_dt_s", "sys_dt_s", "in_track_km", "sigma_in_track_km",
+                            "sys_in_track_km", "c0_hz",
                             "rms_hz", "accepted", "note"] if c in t2]
         print(t2[cols].to_string(index=False))
 

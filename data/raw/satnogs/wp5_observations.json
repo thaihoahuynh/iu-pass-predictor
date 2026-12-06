@@ -51,7 +51,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15591862,
@@ -127,7 +128,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15586965,
@@ -181,7 +183,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15532982,
@@ -235,7 +238,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15532982.png"
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15532982.png",
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15528646,
@@ -289,7 +293,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15514919,
@@ -343,7 +348,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15514919.png"
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15514919.png",
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15493726,
@@ -397,7 +403,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15490258,
@@ -451,7 +458,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15490258.png"
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15490258.png",
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15459103,
@@ -521,7 +529,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15397257,
@@ -575,7 +584,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15348148,
@@ -639,7 +649,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15339054,
@@ -693,7 +704,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15333179,
@@ -747,7 +759,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15327322,
@@ -801,7 +814,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 15327321,
@@ -855,7 +869,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "SCWJ-8858-4107-1493-6553",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12199694,
@@ -913,7 +928,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12199651,
@@ -971,7 +987,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12200444,
@@ -1029,7 +1046,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12199660,
@@ -1087,7 +1105,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12200854,
@@ -1145,7 +1164,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12168028,
@@ -1203,7 +1223,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12165218,
@@ -1261,7 +1282,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12156028,
@@ -1319,7 +1341,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12156348,
@@ -1377,7 +1400,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12156262,
@@ -1435,7 +1459,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_12156262.png"
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_12156262.png",
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12151154,
@@ -1493,7 +1518,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 12135287,
@@ -1551,7 +1577,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
  },
  {
   "id": 9395723,
@@ -1609,7 +1636,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_9395723.png"
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_9395723.png",
+  "purpose": "top-2 satellites"
  },
  {
   "id": 9395722,
@@ -1667,7 +1695,8 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_9395722.png"
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_9395722.png",
+  "purpose": "top-2 satellites"
  },
  {
   "id": 9308040,
@@ -1725,6 +1754,172 @@
   "transmitter_unconfirmed": false,
   "sat_id": "FSYV-6957-0977-9643-9047",
   "transmitter_parameters": null,
-  "waterfall_file": null
+  "waterfall_file": null,
+  "purpose": "top-2 satellites"
+ },
+ {
+  "id": 15288710,
+  "start": "2026-10-25T16:36:58Z",
+  "end": "2026-10-25T16:47:48Z",
+  "ground_station": 5024,
+  "transmitter": "bSPmbvvAavnj9XHMim8yEc",
+  "norad_cat_id": 25544,
+  "payload": "https://network-satnogs.freetls.fastly.net/media/data_obs/2026/10/25/16/15288710/satnogs_15288710_2026-10-25T16-36-58.ogg",
+  "waterfall": "https://s3.eu-central-1.wasabisys.com/satnogs-network/data_obs/2026/10/25/16/15288710/waterfall_15288710_2026-10-25T16-36-58.png",
+  "demoddata": [],
+  "station_name": "INSTED-Ground Station(UHF)",
+  "station_lat": 13.823781779271652,
+  "station_lng": 100.51295302800892,
+  "station_alt": 60,
+  "archived": false,
+  "vetted_user": 8245,
+  "vetted_datetime": "2026-10-25T17:00:00.199596Z",
+  "archive_url": null,
+  "client_version": "2.1.2",
+  "client_metadata": "{\"radio\": {\"name\": \"gr-satnogs\", \"version\": null, \"parameters\": {\"mode\": \"SSTV\", \"soapy-rx-device\": \"driver=airspy\", \"samp-rate-rx\": \"2.5e+06\", \"rx-freq\": \"437550000\", \"file-path\": \"/tmp/.satnogs/data/receiving_satnogs_15288710_2026-10-25T16-36-58.out\", \"waterfall-file-path\": \"/tmp/.satnogs/data/receiving_waterfall_15288710_2026-10-25T16-36-58.dat\", \"decoded-data-file-path\": \"/tmp/.satnogs/data/data_15288710\", \"doppler-correction-per-sec\": null, \"lo-offset\": null, \"ppm\": null, \"rigctl-host\": \"rigctld\", \"rigctl-port\": \"4532\", \"gain-mode\": \"Settings Field\", \"gain\": null, \"antenna\": \"RX\", \"dev-args\": null, \"stream-args\": null, \"tune-args\": null, \"other-settings\": \"LNA=12,MIX=8,VGA=11\", \"dc-removal\": null, \"bb-freq\": null, \"bw\": null, \"enable-iq-dump\": \"0\", \"iq-file-path\": null, \"udp-dump-host\": null, \"udp-dump-port\": 57356}}, \"latitude\": 13.823781779271652, \"longitude\": 100.51295302800892, \"elevation\": 60.0, \"frequency\": 437550000}",
+  "status": "good",
+  "status_certainty": 100,
+  "waterfall_status": "with-signal",
+  "waterfall_status_user": 8245,
+  "waterfall_status_datetime": "2026-10-25T17:00:00.199596Z",
+  "rise_azimuth": 216.0,
+  "set_azimuth": 38.0,
+  "max_altitude": 87.0,
+  "transmitter_uuid": "bSPmbvvAavnj9XHMim8yEc",
+  "transmitter_description": "Mode U - SSTV - Robot-36",
+  "transmitter_type": "Transmitter",
+  "transmitter_uplink_low": null,
+  "transmitter_uplink_high": null,
+  "transmitter_uplink_drift": null,
+  "transmitter_downlink_low": 437550000,
+  "transmitter_downlink_high": 437550000,
+  "transmitter_downlink_drift": null,
+  "transmitter_mode": "SSTV",
+  "transmitter_invert": false,
+  "transmitter_baud": null,
+  "transmitter_updated": "2026-05-07T23:47:31.052011Z",
+  "transmitter_status": "active",
+  "tle0": "ISS",
+  "tle1": "1 25544U 98067A   26297.20915682  .00007800  00000-0  14938-3 0  9992",
+  "tle2": "2 25544  51.6335  21.6229 0006885 302.9098  57.1228 15.49030149591753",
+  "tle_source": "CalPoly",
+  "center_frequency": null,
+  "observer": "shiroko",
+  "observation_frequency": 437550000,
+  "transmitter_unconfirmed": false,
+  "sat_id": "XSKZ-5603-1870-9019-3066",
+  "transmitter_parameters": null,
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15288710.png",
+  "purpose": "UTC-axis check (client 2.x, continuous signal)"
+ },
+ {
+  "id": 15271942,
+  "start": "2026-10-24T17:24:32Z",
+  "end": "2026-10-24T17:35:09Z",
+  "ground_station": 5024,
+  "transmitter": "bSPmbvvAavnj9XHMim8yEc",
+  "norad_cat_id": 25544,
+  "payload": "https://network-satnogs.freetls.fastly.net/media/data_obs/2026/10/24/17/15271942/satnogs_15271942_2026-10-24T17-24-32.ogg",
+  "waterfall": "https://s3.eu-central-1.wasabisys.com/satnogs-network/data_obs/2026/10/24/17/15271942/waterfall_15271942_2026-10-24T17-24-32.png",
+  "demoddata": [],
+  "station_name": "INSTED-Ground Station(UHF)",
+  "station_lat": 13.823781779271652,
+  "station_lng": 100.51295302800892,
+  "station_alt": 60,
+  "archived": false,
+  "vetted_user": 8245,
+  "vetted_datetime": "2026-10-25T13:22:10.123989Z",
+  "archive_url": null,
+  "client_version": "2.1.2",
+  "client_metadata": "{\"radio\": {\"name\": \"gr-satnogs\", \"version\": null, \"parameters\": {\"mode\": \"SSTV\", \"soapy-rx-device\": \"driver=airspy\", \"samp-rate-rx\": \"2.5e+06\", \"rx-freq\": \"437550000\", \"file-path\": \"/tmp/.satnogs/data/receiving_satnogs_15271942_2026-10-24T17-24-32.out\", \"waterfall-file-path\": \"/tmp/.satnogs/data/receiving_waterfall_15271942_2026-10-24T17-24-32.dat\", \"decoded-data-file-path\": \"/tmp/.satnogs/data/data_15271942\", \"doppler-correction-per-sec\": null, \"lo-offset\": null, \"ppm\": null, \"rigctl-host\": \"rigctld\", \"rigctl-port\": \"4532\", \"gain-mode\": \"Settings Field\", \"gain\": null, \"antenna\": \"RX\", \"dev-args\": null, \"stream-args\": null, \"tune-args\": null, \"other-settings\": \"LNA=12,MIX=8,VGA=11\", \"dc-removal\": null, \"bb-freq\": null, \"bw\": null, \"enable-iq-dump\": \"0\", \"iq-file-path\": null, \"udp-dump-host\": null, \"udp-dump-port\": 57356}}, \"latitude\": 13.823781779271652, \"longitude\": 100.51295302800892, \"elevation\": 60.0, \"frequency\": 437550000}",
+  "status": "good",
+  "status_certainty": 100,
+  "waterfall_status": "with-signal",
+  "waterfall_status_user": 8245,
+  "waterfall_status_datetime": "2026-10-25T13:22:10.123989Z",
+  "rise_azimuth": 230.0,
+  "set_azimuth": 27.0,
+  "max_altitude": 38.0,
+  "transmitter_uuid": "bSPmbvvAavnj9XHMim8yEc",
+  "transmitter_description": "Mode U - SSTV - Robot-36",
+  "transmitter_type": "Transmitter",
+  "transmitter_uplink_low": null,
+  "transmitter_uplink_high": null,
+  "transmitter_uplink_drift": null,
+  "transmitter_downlink_low": 437550000,
+  "transmitter_downlink_high": 437550000,
+  "transmitter_downlink_drift": null,
+  "transmitter_mode": "SSTV",
+  "transmitter_invert": false,
+  "transmitter_baud": null,
+  "transmitter_updated": "2026-05-07T23:47:31.052011Z",
+  "transmitter_status": "active",
+  "tle0": "0 ISS (ZARYA)",
+  "tle1": "1 25544U 98067A   26297.20915682  .00007800  00000-0  14938-3 0  9992",
+  "tle2": "2 25544  51.6335  21.6229 0006885 302.9098  57.1228 15.49030149591753",
+  "tle_source": "Space-Track.org",
+  "center_frequency": null,
+  "observer": "shiroko",
+  "observation_frequency": 437550000,
+  "transmitter_unconfirmed": false,
+  "sat_id": "XSKZ-5603-1870-9019-3066",
+  "transmitter_parameters": null,
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15271942.png",
+  "purpose": "UTC-axis check (client 2.x, continuous signal)"
+ },
+ {
+  "id": 15288712,
+  "start": "2026-10-26T15:49:41Z",
+  "end": "2026-10-26T16:00:13Z",
+  "ground_station": 5024,
+  "transmitter": "bSPmbvvAavnj9XHMim8yEc",
+  "norad_cat_id": 25544,
+  "payload": "https://network-satnogs.freetls.fastly.net/media/data_obs/2026/10/26/15/15288712/satnogs_15288712_2026-10-26T15-49-41.ogg",
+  "waterfall": "https://s3.eu-central-1.wasabisys.com/satnogs-network/data_obs/2026/10/26/15/15288712/waterfall_15288712_2026-10-26T15-49-41.png",
+  "demoddata": [],
+  "station_name": "INSTED-Ground Station(UHF)",
+  "station_lat": 13.823781779271652,
+  "station_lng": 100.51295302800892,
+  "station_alt": 60,
+  "archived": false,
+  "vetted_user": 8245,
+  "vetted_datetime": "2026-10-26T18:07:11.883208Z",
+  "archive_url": null,
+  "client_version": "2.1.2",
+  "client_metadata": "{\"radio\": {\"name\": \"gr-satnogs\", \"version\": null, \"parameters\": {\"mode\": \"SSTV\", \"soapy-rx-device\": \"driver=airspy\", \"samp-rate-rx\": \"2.5e+06\", \"rx-freq\": \"437550000\", \"file-path\": \"/tmp/.satnogs/data/receiving_satnogs_15288712_2026-10-26T15-49-41.out\", \"waterfall-file-path\": \"/tmp/.satnogs/data/receiving_waterfall_15288712_2026-10-26T15-49-41.dat\", \"decoded-data-file-path\": \"/tmp/.satnogs/data/data_15288712\", \"doppler-correction-per-sec\": null, \"lo-offset\": null, \"ppm\": null, \"rigctl-host\": \"rigctld\", \"rigctl-port\": \"4532\", \"gain-mode\": \"Settings Field\", \"gain\": null, \"antenna\": \"RX\", \"dev-args\": null, \"stream-args\": null, \"tune-args\": null, \"other-settings\": \"LNA=12,MIX=8,VGA=11\", \"dc-removal\": null, \"bb-freq\": null, \"bw\": null, \"enable-iq-dump\": \"0\", \"iq-file-path\": null, \"udp-dump-host\": null, \"udp-dump-port\": 57356}}, \"latitude\": 13.823781779271652, \"longitude\": 100.51295302800892, \"elevation\": 60.0, \"frequency\": 437550000}",
+  "status": "good",
+  "status_certainty": 100,
+  "waterfall_status": "with-signal",
+  "waterfall_status_user": 8245,
+  "waterfall_status_datetime": "2026-10-26T18:07:11.883208Z",
+  "rise_azimuth": 202.0,
+  "set_azimuth": 49.0,
+  "max_altitude": 35.0,
+  "transmitter_uuid": "bSPmbvvAavnj9XHMim8yEc",
+  "transmitter_description": "Mode U - SSTV - Robot-36",
+  "transmitter_type": "Transmitter",
+  "transmitter_uplink_low": null,
+  "transmitter_uplink_high": null,
+  "transmitter_uplink_drift": null,
+  "transmitter_downlink_low": 437550000,
+  "transmitter_downlink_high": 437550000,
+  "transmitter_downlink_drift": null,
+  "transmitter_mode": "SSTV",
+  "transmitter_invert": false,
+  "transmitter_baud": null,
+  "transmitter_updated": "2026-05-07T23:47:31.052011Z",
+  "transmitter_status": "active",
+  "tle0": "0 ISS (ZARYA)",
+  "tle1": "1 25544U 98067A   26299.20906838  .00006121  00000-0  11890-3 0  9996",
+  "tle2": "2 25544  51.6337  11.7282 0006920 310.9581  49.0809 15.49059765592065",
+  "tle_source": "Space-Track.org",
+  "center_frequency": null,
+  "observer": "shiroko",
+  "observation_frequency": 437550000,
+  "transmitter_unconfirmed": false,
+  "sat_id": "XSKZ-5603-1870-9019-3066",
+  "transmitter_parameters": null,
+  "waterfall_file": "data/raw/satnogs/waterfalls/waterfall_15288712.png",
+  "purpose": "UTC-axis check (client 2.x, continuous signal)"
  }
 ]

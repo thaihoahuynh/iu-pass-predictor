@@ -40,6 +40,8 @@ OFFLINE = False   # set by --offline (run_all.py): a cache miss is an error, nev
 
 _session: requests.Session | None = None
 _last_request = 0.0
+N_REQUESTS = 0    # network requests made in this process (printed by the CLI)
+CONTINUOUS_MODES = {"SSTV", "FM", "CW", "APT", "LRPT", "BPSK"}   # leave a near-continuous trace
 
 
 def _http() -> requests.Session:
@@ -52,7 +54,7 @@ def _http() -> requests.Session:
 
 def _get(url: str, params: dict | None = None) -> requests.Response:
     """Rate-limited GET with simple 429 back-off."""
-    global _last_request
+    global _last_request, N_REQUESTS
     if OFFLINE:
         raise RuntimeError(f"--offline: {url} is not in the cache {CACHE_DIR}")
     for attempt in range(5):
@@ -61,6 +63,7 @@ def _get(url: str, params: dict | None = None) -> requests.Response:
             time.sleep(wait)
         r = _http().get(url, params=params, timeout=60)
         _last_request = time.time()
+        N_REQUESTS += 1
         if r.status_code == 429:
             delay = float(r.headers.get("Retry-After", 30))
             if delay > MAX_THROTTLE_WAIT_S:
@@ -175,11 +178,34 @@ def select_observations(n_sats: int = 2, n_obs: int = 15, n_waterfalls: int = 3)
             if o in top and o.get("waterfall"):
                 o["waterfall_file"] = download_waterfall(o)
         keep += obs
+    for o in keep:
+        o["purpose"] = "top-2 satellites"
+    keep += utc_axis_observations(n_waterfalls)
     path = CACHE_DIR / "wp5_observations.json"
     path.write_text(json.dumps(keep, indent=1), encoding="utf-8")
     df = pd.DataFrame(keep)
     print(f"wrote {path}: {len(df)} observations; waterfalls: {df.waterfall_file.notna().sum()}")
     return df
+
+
+def utc_axis_observations(n: int = 3) -> list[dict]:
+    """Recent good observations recorded by client >= 2 (waterfall with a UTC axis, so no
+    assumption on the recording start) of satellites in config.yaml with a near-continuous
+    signal; the n highest passes, from the cached station listings (no new API query)."""
+    listed = {int(s["norad"]) for s in load_config()["satellites"]}
+    pool = []
+    for path in sorted(CACHE_DIR.glob("obs_good_gs*_p*.json")):
+        pool += json.loads(path.read_text(encoding="utf-8"))["items"]
+    ok = [o for o in pool if o["norad_cat_id"] in listed and str(o.get("client_version", "")).startswith("2")
+          and o.get("transmitter_mode") in CONTINUOUS_MODES and o.get("waterfall_status") == "with-signal"
+          and o.get("waterfall")]
+    top = sorted(ok, key=lambda o: -(o["max_altitude"] or 0))[:n]
+    for o in top:
+        o["waterfall_file"] = download_waterfall(o)
+        o["purpose"] = "UTC-axis check (client 2.x, continuous signal)"
+    print(f"UTC-axis candidates: {len(ok)} in cache, using {len(top)}: "
+          f"{[(o['id'], o['norad_cat_id'], o['transmitter_mode'], o['max_altitude']) for o in top]}")
+    return top
 
 
 def download_waterfall(o: dict) -> str:
@@ -214,6 +240,7 @@ def main() -> None:
     with pd.option_context("display.width", 160, "display.max_colwidth", 40):
         if args.cmd == "select":
             df = select_observations()
+            print(f"network requests this run: {N_REQUESTS}")
             print(df[["id", "norad_cat_id", "station_name", "start", "end", "max_altitude",
                       "waterfall_status", "waterfall_file"]].to_string(index=False))
             return
@@ -221,6 +248,7 @@ def main() -> None:
             print(nearest_online_stations(args.top).to_string(index=False))
         else:
             df = build_candidates(args.stations, args.max_pages)
+            print(f"network requests this run: {N_REQUESTS}")
             print(df.head(15).to_string(index=False))
             per_station = df.groupby(["station_id", "station_name", "distance_km"])["n_good"].sum()
             print("\nTotal 'good' observations of listed VLEO/LEO satellites per station:")

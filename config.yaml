@@ -42,6 +42,7 @@ satellites:
   - {name: "LILACSAT-2",        norad: 40908, orbit_class: VLEO}   # amateur UHF cubesat, decaying
   - {name: "UWE-4",             norad: 43880, orbit_class: VLEO}   # amateur UHF cubesat, decaying
   - {name: "SONATE-2",          norad: 59112, orbit_class: VLEO}   # amateur cubesat, ~335 km
+  - {name: "KNACKSAT-2",        norad: 67683, orbit_class: VLEO}   # WP5 validation satellite (most SatNOGS good obs at INSTED, Bangkok)
   # --- LEO ---
   - {name: "VNREDSAT 1",        norad: 39160, orbit_class: LEO}    # Vietnam
   - {name: "METEOR-M2 3",       norad: 57166, orbit_class: LEO}
@@ -49,6 +50,7 @@ satellites:
   - {name: "HST",               norad: 20580, orbit_class: LEO}
   - {name: "FUNCUBE-1 (AO-73)", norad: 39444, orbit_class: LEO}    # amateur UHF, strong SatNOGS record
   - {name: "DIWATA-2B",         norad: 43678, orbit_class: LEO}    # Philippines, amateur UHF
+  - {name: "NOAA 15",           norad: 25338, orbit_class: LEO}    # WP5 validation satellite (APT 137.62 MHz waterfalls at Mahanakorn)
   # --- MEO ---
   - {name: "GPS BIIF-7 (PRN 09)",   norad: 40105, orbit_class: MEO}
   - {name: "GPS BIII-1 (PRN 04)",   norad: 43873, orbit_class: MEO}
