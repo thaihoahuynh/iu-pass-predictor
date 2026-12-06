@@ -1,0 +1,56 @@
+# IU ground-station pass predictor – shared configuration (PROJECT1_PLAN.md §2)
+# All internal times are UTC; Vietnam local time = UTC+7.
+
+station:
+  name: "International University – VNU-HCM (Linh Trung, Thu Duc)"
+  lat_deg: 10.877734        # geodetic, WGS-84
+  lon_deg: 106.801854
+  height_m: 36              # above MSL (Open-Meteo); MSL vs ellipsoid difference negligible for Az/El
+  mask_deg: 10.0
+  utc_offset_h: 7
+
+# Frequencies used throughout (Doppler, beamwidth). HPBW for dishes ≈ 70·λ/D.
+bands:
+  UHF: {f_hz: 437.0e6, antenna: "cross-Yagi", hpbw_deg: 35.0}
+  S:   {f_hz: 2.2e9,   antenna: "dish", dish_diameter_m: 2.4}
+  X:   {f_hz: 8.2e9,   antenna: "dish", dish_diameter_m: 2.4}
+
+time_window:
+  days: 7                   # pass schedule length, starting from the TLE snapshot
+
+data:
+  raw_dir: data/raw
+  manifest: data/manifest.csv
+
+# Satellite list (PROJECT1_PLAN.md §2.2). NORAD IDs checked against CelesTrak GP
+# groups on 2026-12-06; every satellite listed had a TLE epoch < 3 days old.
+# orbit_class definitions: VLEO perigee < 450 km; LEO 450–2000 km; MEO 2000–35000 km; GEO ~35786 km.
+satellites:
+  # --- VLEO ---
+  - {name: "ISS (ZARYA)",       norad: 25544, orbit_class: VLEO}
+  - {name: "CSS (TIANHE)",      norad: 48274, orbit_class: VLEO}
+  - {name: "LILACSAT-2",        norad: 40908, orbit_class: VLEO}   # amateur UHF cubesat, decaying
+  - {name: "UWE-4",             norad: 43880, orbit_class: VLEO}   # amateur UHF cubesat, decaying
+  - {name: "SONATE-2",          norad: 59112, orbit_class: VLEO}   # amateur cubesat, ~335 km
+  # --- LEO ---
+  - {name: "VNREDSAT 1",        norad: 39160, orbit_class: LEO}    # Vietnam
+  - {name: "METEOR-M2 3",       norad: 57166, orbit_class: LEO}
+  - {name: "METEOR-M2 4",       norad: 59051, orbit_class: LEO}
+  - {name: "HST",               norad: 20580, orbit_class: LEO}
+  - {name: "FUNCUBE-1 (AO-73)", norad: 39444, orbit_class: LEO}    # amateur UHF, strong SatNOGS record
+  - {name: "DIWATA-2B",         norad: 43678, orbit_class: LEO}    # Philippines, amateur UHF
+  # --- MEO ---
+  - {name: "GPS BIIF-7 (PRN 09)",   norad: 40105, orbit_class: MEO}
+  - {name: "GPS BIII-1 (PRN 04)",   norad: 43873, orbit_class: MEO}
+  - {name: "GSAT0203 (GALILEO 7)",  norad: 40544, orbit_class: MEO}
+  - {name: "COSMOS 2544 (GLONASS 759)", norad: 44850, orbit_class: MEO}
+  - {name: "BEIDOU-3 M2 (C20)",     norad: 43002, orbit_class: MEO}
+  # --- GEO (visible from Ho Chi Minh City) ---
+  - {name: "VINASAT-1",         norad: 32767, orbit_class: GEO}    # 132°E
+  - {name: "VINASAT-2",         norad: 38332, orbit_class: GEO}
+  - {name: "HIMAWARI-9",        norad: 41836, orbit_class: GEO}
+  - {name: "THAICOM 6",         norad: 39500, orbit_class: GEO}
+  - {name: "GEO-KOMPSAT-2A",    norad: 43823, orbit_class: GEO}
+
+# Dropped during selection (no recent TLE / wrong regime) – kept here for the report:
+#   none of the suggested satellites lacked a current TLE on 2026-12-06.
