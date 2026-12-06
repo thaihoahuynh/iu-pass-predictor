@@ -178,14 +178,90 @@ def _write_manifest(df: pd.DataFrame, source: str) -> None:
 
 
 # ---------------------------------------------------------------- Space-Track
-def fetch_spacetrack_history(norad: int = 25544, days: int = 10) -> Path:
-    """Download gp_history for one object over the last `days` days (once per UTC day)."""
+SPACETRACK_SOURCE = "Space-Track gp_history"
+
+
+def dedupe_tles(tles: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """Drop re-issued element sets: same object + same epoch (to the second) -> keep the newest.
+
+    Space-Track gp_history contains the same element set more than once (re-issues whose
+    epochs differ by ~1 ms and whose elements are identical to the printed precision).
+    'Newest' = the record that comes last in the file; files downloaded by this module are
+    ordered by GP_ID (Space-Track's issue sequence), so last == most recently issued.
+    Returns the unique records sorted by epoch.
+    """
+    keep: dict[tuple[int, datetime], tuple[str, str, str]] = {}
+    for rec in tles:
+        sat = Satrec.twoline2rv(rec[1], rec[2])
+        key = (sat.satnum, round_second(tle_epoch(sat)))
+        keep.pop(key, None)              # re-insert so dict order follows the newest record
+        keep[key] = rec
+    return [keep[k] for k in sorted(keep, key=lambda k: (k[0], k[1]))]
+
+
+def round_second(dt: datetime) -> datetime:
+    return (dt + timedelta(microseconds=500_000)).replace(microsecond=0)
+
+
+def write_tle_file(path: Path, tles: list[tuple[str, str, str]]) -> None:
+    out = []
+    for name, l1, l2 in tles:
+        if name:
+            out.append(name)
+        out += [l1, l2]
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def _history_rows(path: Path, url: str, downloaded: str) -> pd.DataFrame:
+    rows = []
+    for name, l1, l2 in read_tle_file(path):
+        p = orbit_params(l1, l2)
+        norad = Satrec.twoline2rv(l1, l2).satnum
+        rows.append({
+            "name": name.removeprefix("0 ").strip() or str(norad), "norad": norad, "orbit_class": "",
+            "source": SPACETRACK_SOURCE, "file": path.relative_to(ROOT).as_posix(),
+            "a_km": round(p["a_km"], 3), "e": round(p["e"], 7), "i_deg": round(p["i_deg"], 4),
+            "period_min": round(p["period_min"], 3),
+            "perigee_km": round(p["perigee_km"], 1), "apogee_km": round(p["apogee_km"], 1),
+            "epoch_utc": iso(p["epoch"]), "tle_age_days_at_download": None,
+            "url": url, "downloaded_utc": downloaded,
+        })
+    return pd.DataFrame(rows)
+
+
+def _replace_manifest_files(df: pd.DataFrame, files: set[str]) -> None:
+    """Replace the manifest rows of the given data files, keep all other rows."""
+    if MANIFEST.exists():
+        old = pd.read_csv(MANIFEST)
+        old = old[~old["file"].isin(files)]
+        df = pd.concat([old, df], ignore_index=True)
+    df.to_csv(MANIFEST, index=False)
+
+
+def history_files(norad: int) -> list[Path]:
+    return sorted(SPACETRACK_DIR.glob(f"{norad}_gp_history_*.tle"))
+
+
+def load_history(norad: int) -> list[tuple[str, str, str]]:
+    """All cached Space-Track TLEs of one object (newest download wins), de-duplicated."""
+    tles = []
+    for p in history_files(norad):
+        tles += read_tle_file(p)
+    return dedupe_tles(tles)
+
+
+def fetch_spacetrack_history(norads: list[int], days: int = 10) -> dict[int, Path]:
+    """gp_history of several objects over the last `days` days: ONE login + ONE query
+    for all objects not yet cached today. Results are split per object and de-duplicated."""
     SPACETRACK_DIR.mkdir(parents=True, exist_ok=True)
     today = utcnow().strftime("%Y%m%d")
-    path = SPACETRACK_DIR / f"{norad}_gp_history_{days}d_{today}.tle"
-    if path.exists():
-        print(f"Space-Track: cache hit {path.relative_to(ROOT)} (no login)")
-        return path
+    paths = {n: SPACETRACK_DIR / f"{n}_gp_history_{days}d_{today}.tle" for n in norads}
+    missing = [n for n, p in paths.items() if not p.exists()]
+    for n in norads:
+        if n not in missing:
+            print(f"Space-Track: cache hit {paths[n].relative_to(ROOT)}")
+    if not missing:
+        return paths
 
     try:
         from dotenv import load_dotenv
@@ -196,8 +272,9 @@ def fetch_spacetrack_history(norad: int = 25544, days: int = 10) -> Path:
     if not user or not pwd:
         raise RuntimeError("Set SPACETRACK_USER and SPACETRACK_PASS in .env or the environment")
 
-    query = (f"/basicspacedata/query/class/gp_history/NORAD_CAT_ID/{norad}"
-             f"/EPOCH/%3Enow-{days}/orderby/EPOCH%20asc/format/3le/emptyresult/show")
+    ids = ",".join(str(n) for n in missing)
+    query = (f"/basicspacedata/query/class/gp_history/NORAD_CAT_ID/{ids}"
+             f"/EPOCH/%3Enow-{days}/orderby/GP_ID%20asc/format/3le/emptyresult/show")
     with requests.Session() as s:
         s.headers["User-Agent"] = USER_AGENT
         r = s.post(SPACETRACK_BASE + "/ajaxauth/login",
@@ -207,36 +284,52 @@ def fetch_spacetrack_history(norad: int = 25544, days: int = 10) -> Path:
         r = s.get(SPACETRACK_BASE + query, timeout=60)
         r.raise_for_status()
         s.get(SPACETRACK_BASE + "/ajaxauth/logout", timeout=30)
-    text = r.text.strip()
-    path.write_text(text + "\n", encoding="utf-8")
     downloaded = iso(utcnow())
+    tmp = SPACETRACK_DIR / f"_query_{today}.tle"
+    tmp.write_text(r.text.strip() + "\n", encoding="utf-8")
+    raw = read_tle_file(tmp)
+    tmp.unlink()
+    frames = []
+    for n in missing:
+        recs = [t for t in raw if Satrec.twoline2rv(t[1], t[2]).satnum == n]
+        uniq = dedupe_tles(recs)
+        write_tle_file(paths[n], uniq)
+        frames.append(_history_rows(paths[n], SPACETRACK_BASE + query, downloaded))
+        print(f"Space-Track: {n}: {len(recs)} TLEs, {len(uniq)} after de-dup -> {paths[n].relative_to(ROOT)}")
+    _replace_manifest_files(pd.concat(frames, ignore_index=True),
+                            {p.relative_to(ROOT).as_posix() for p in paths.values()})
+    return paths
 
-    tles = read_tle_file(path)
-    rows = []
-    for name, l1, l2 in tles:
-        p = orbit_params(l1, l2)
-        rows.append({
-            "name": name.removeprefix("0 ") or str(norad), "norad": norad, "orbit_class": "",
-            "source": f"Space-Track gp_history {norad}",
-            "file": path.relative_to(ROOT).as_posix(),
-            "a_km": round(p["a_km"], 3), "e": round(p["e"], 7), "i_deg": round(p["i_deg"], 4),
-            "period_min": round(p["period_min"], 3),
-            "perigee_km": round(p["perigee_km"], 1), "apogee_km": round(p["apogee_km"], 1),
-            "epoch_utc": iso(p["epoch"]), "tle_age_days_at_download": None,
-            "url": SPACETRACK_BASE + query, "downloaded_utc": downloaded,
-        })
-    if rows:
-        _write_manifest(pd.DataFrame(rows), source=f"Space-Track gp_history {norad}")
-    print(f"Space-Track: downloaded {len(tles)} TLEs -> {path.relative_to(ROOT)}")
-    return path
+
+def dedupe_history_files() -> None:
+    """Rewrite every cached Space-Track file without duplicates and rebuild its manifest rows
+    (URL and download time are kept from the existing manifest)."""
+    old = pd.read_csv(MANIFEST) if MANIFEST.exists() else pd.DataFrame(columns=["file"])
+    frames, files = [], set()
+    for path in sorted(SPACETRACK_DIR.glob("*_gp_history_*.tle")):
+        rel = path.relative_to(ROOT).as_posix()
+        recs = read_tle_file(path)
+        uniq = dedupe_tles(recs)
+        write_tle_file(path, uniq)
+        meta = old[old["file"] == rel]
+        url = meta["url"].iloc[0] if len(meta) else ""
+        dl = meta["downloaded_utc"].iloc[0] if len(meta) else ""
+        frames.append(_history_rows(path, url, dl))
+        files.add(rel)
+        print(f"{rel}: {len(recs)} -> {len(uniq)} TLEs")
+    if frames:
+        _replace_manifest_files(pd.concat(frames, ignore_index=True), files)
+        if "source" in old:  # drop rows written by the day-1 version under per-object source names
+            m = pd.read_csv(MANIFEST)
+            m = m[~(m["source"].str.startswith("Space-Track") & (m["source"] != SPACETRACK_SOURCE))]
+            m.to_csv(MANIFEST, index=False)
 
 
 def report_history(path: Path, targets_days=(1, 3, 7)) -> None:
-    tles = read_tle_file(path)
-    # gp_history keeps re-issued element sets whose epochs agree to < 1 s -> de-duplicate per second
-    epochs = sorted({tle_epoch(Satrec.twoline2rv(l1, l2)).replace(microsecond=0) for _, l1, l2 in tles})
+    tles = dedupe_tles(read_tle_file(path))
+    epochs = [round_second(tle_epoch(Satrec.twoline2rv(l1, l2))) for _, l1, l2 in tles]
     now = utcnow()
-    print(f"\n{len(tles)} TLEs, {len(epochs)} unique epochs (UTC), age relative to now {iso(now)}:")
+    print(f"\n{path.name}: {len(epochs)} unique epochs (UTC), age relative to now {iso(now)}:")
     for e in epochs:
         print(f"  {iso(e)}   age {(now - e).total_seconds() / 86400:6.2f} d")
     if not epochs:
@@ -249,6 +342,27 @@ def report_history(path: Path, targets_days=(1, 3, 7)) -> None:
             best = min(epochs, key=lambda e: abs((e - target).total_seconds()))
             dh = (best - target).total_seconds() / 3600
             print(f"  {label}-{d}d: closest {iso(best)}  (offset {dh:+6.1f} h)")
+
+
+# ---------------------------------------------------------------- base map
+COASTLINE_URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
+                 "v5.1.2/geojson/ne_110m_coastline.geojson")
+COASTLINE_PATH = RAW_DIR / "naturalearth" / "ne_110m_coastline.geojson"
+
+
+def fetch_coastline() -> Path:
+    """Natural Earth 1:110m coastline (public domain), downloaded once for map figures."""
+    if COASTLINE_PATH.exists():
+        return COASTLINE_PATH
+    COASTLINE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    r = requests.get(COASTLINE_URL, headers={"User-Agent": USER_AGENT}, timeout=60)
+    r.raise_for_status()
+    json.loads(r.text)                                  # must be valid GeoJSON
+    COASTLINE_PATH.write_text(r.text, encoding="utf-8")
+    (COASTLINE_PATH.parent / "SOURCE.txt").write_text(
+        f"Natural Earth 1:110m coastline (public domain)\nurl: {COASTLINE_URL}\n"
+        f"downloaded_utc: {iso(utcnow())}\n", encoding="utf-8")
+    return COASTLINE_PATH
 
 
 # ---------------------------------------------------------------- summary
@@ -279,15 +393,21 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("celestrak")
     c.add_argument("--refresh", action="store_true", help="re-download files older than 2 h")
-    st = sub.add_parser("spacetrack")
-    st.add_argument("--norad", type=int, default=25544)
-    st.add_argument("--days", type=int, default=10)
+    st = sub.add_parser("spacetrack", help="gp_history for config tle_age.satellites (one query)")
+    st.add_argument("--norad", type=int, nargs="+", default=None)
+    st.add_argument("--days", type=int, default=None)
+    sub.add_parser("dedupe", help="remove duplicate epochs from cached Space-Track files + manifest")
     sub.add_parser("summary")
     args = ap.parse_args()
     if args.cmd == "celestrak":
         build_celestrak_snapshot(args.refresh)
     elif args.cmd == "spacetrack":
-        report_history(fetch_spacetrack_history(args.norad, args.days))
+        ta = load_config()["tle_age"]
+        norads = args.norad or [int(n) for n in ta["satellites"]]
+        for path in fetch_spacetrack_history(norads, args.days or ta["history_days"]).values():
+            report_history(path)
+    elif args.cmd == "dedupe":
+        dedupe_history_files()
     else:
         raise SystemExit(0 if period_summary() else 1)
 

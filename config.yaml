@@ -11,12 +11,22 @@ station:
 
 # Frequencies used throughout (Doppler, beamwidth). HPBW for dishes ≈ 70·λ/D.
 bands:
-  UHF: {f_hz: 437.0e6, antenna: "cross-Yagi", hpbw_deg: 35.0}
-  S:   {f_hz: 2.2e9,   antenna: "dish", dish_diameter_m: 2.4}
-  X:   {f_hz: 8.2e9,   antenna: "dish", dish_diameter_m: 2.4}
+  UHF: {f_hz: 437.0e+6, antenna: "cross-Yagi", hpbw_deg: 35.0}
+  S:   {f_hz: 2.2e+9,   antenna: "dish", dish_diameter_m: 2.4}
+  X:   {f_hz: 8.2e+9,   antenna: "dish", dish_diameter_m: 2.4}
 
 time_window:
-  days: 7                   # pass schedule length, starting from the TLE snapshot
+  start_utc: "2026-12-07T00:00:00Z"   # first 00:00 UTC after the TLE snapshot (2026-12-06)
+  days: 7                   # pass schedule length
+  coarse_step_s: {VLEO: 30, LEO: 30, MEO: 120, GEO: 600}
+
+# WP4 – TLE-age study (Space-Track gp_history, one VLEO/LEO/MEO/GEO object each + SONATE-2 for strong drag)
+tle_age:
+  satellites: [25544, 59112, 39160, 40105, 32767]
+  history_days: 10
+  ages_days: [1, 3, 7]
+  window_h: 12              # compare over t_ref ± 12 h
+  step_s: 30
 
 data:
   raw_dir: data/raw
