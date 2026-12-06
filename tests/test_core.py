@@ -104,3 +104,20 @@ def test_spacetrack_history_has_no_duplicate_epochs():
     for p in SPACETRACK_DIR.glob("*_gp_history_*.tle"):
         recs = read_tle_file(p)
         assert len(dedupe_tles(recs)) == len(recs), p.name
+
+
+def test_satnogs_waterfall_axes_and_offline_guard():
+    from iupass import satnogs
+    from iupass.config import ROOT
+    from iupass.wp5 import read_waterfall
+    obs = satnogs.load_selected()
+    o = obs[obs.id == 15490258].iloc[0]                       # client 2.x image with a UTC axis
+    w = read_waterfall(ROOT / o.waterfall_file, o)
+    assert abs(w["f"][0] + 28.6e3) < 300 and abs(w["f"][-1] - 28.6e3) < 300
+    assert 0.0 <= w["rec_start_lag_s"] < 3.0
+    satnogs.OFFLINE = True
+    try:
+        with pytest.raises(RuntimeError):
+            satnogs._get("https://network.satnogs.org/api/observations/")
+    finally:
+        satnogs.OFFLINE = False

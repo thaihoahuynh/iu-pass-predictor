@@ -2,11 +2,13 @@
 
 Usage:
     python -m iupass.satnogs stations [--top 10]
-    python -m iupass.satnogs candidates [--stations 5 --max-pages 10]
+    python -m iupass.satnogs [--offline] candidates [--stations 3 --max-pages 5]
+    python -m iupass.satnogs [--offline] select     # newest 15 obs of the top-2 satellites + 3 waterfalls each
 
 Every API response is cached under data/raw/satnogs/ so re-runs make no network requests.
-Only VLEO/LEO satellites are queried: SatNOGS stations (UHF/VHF amateur) essentially never
-observe MEO/GEO navigation or broadcast satellites.
+One query per station (status=good, all satellites, <= 5 pages of 25, >= 2 s between requests);
+satellites are counted locally - no station x satellite grid, which the anonymous quota
+(~60 requests/hour) cannot afford. Waterfall PNGs are static files on SatNOGS object storage.
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ from .config import RAW_DIR, R_EARTH, TABLES_DIR, load_config
 API = "https://network.satnogs.org/api"
 CACHE_DIR = RAW_DIR / "satnogs"
 USER_AGENT = "iupass-student-project (PH035IU course work)"
-REQUEST_GAP_S = 1.0
+REQUEST_GAP_S = 2.0
 MAX_THROTTLE_WAIT_S = 120   # anonymous quota is ~60 requests/hour; longer waits abort the run
 
 
@@ -33,6 +35,8 @@ class Throttled(RuntimeError):
     def __init__(self, delay_s: float):
         super().__init__(f"SatNOGS throttled this client for {delay_s:.0f} s")
         self.delay_s = delay_s
+
+OFFLINE = False   # set by --offline (run_all.py): a cache miss is an error, never a request
 
 _session: requests.Session | None = None
 _last_request = 0.0
@@ -49,6 +53,8 @@ def _http() -> requests.Session:
 def _get(url: str, params: dict | None = None) -> requests.Response:
     """Rate-limited GET with simple 429 back-off."""
     global _last_request
+    if OFFLINE:
+        raise RuntimeError(f"--offline: {url} is not in the cache {CACHE_DIR}")
     for attempt in range(5):
         wait = REQUEST_GAP_S - (time.time() - _last_request)
         if wait > 0:
@@ -111,60 +117,106 @@ def nearest_online_stations(top: int = 10) -> pd.DataFrame:
     return df.head(top)
 
 
-def count_good(station_id: int, norad: int, max_pages: int) -> tuple[int, bool]:
-    """Number of status=good observations (capped at max_pages × 25) and whether the cap was hit.
+def station_good_obs(station_id: int, max_pages: int = 5) -> dict:
+    """status=good observations of one station (all satellites), newest first, <= max_pages × 25.
 
-    Note: the API filter is `norad_cat_id`; `satellite__norad_cat_id` is silently ignored
-    (returns every observation of the station), so results are checked below.
+    One query per station instead of a station × satellite grid (the anonymous quota is small).
     """
-    key = f"obs_good_gs{station_id}_{norad}_p{max_pages}"
-    params = {"ground_station": station_id, "norad_cat_id": norad, "status": "good"}
+    key = f"obs_good_gs{station_id}_p{max_pages}"
+    params = {"ground_station": station_id, "status": "good"}
     res = _cached_pages(key, f"{API}/observations/", params, max_pages)
-    wrong = {o["norad_cat_id"] for o in res["items"]} - {norad}
-    bad_station = {o["ground_station"] for o in res["items"]} - {station_id}
-    if wrong or bad_station:
-        raise RuntimeError(f"SatNOGS filter not applied for gs={station_id} norad={norad}: "
-                           f"got norad {sorted(wrong)[:5]}, stations {sorted(bad_station)[:5]}")
-    return len(res["items"]), res["truncated"]
+    bad = {o["ground_station"] for o in res["items"]} - {station_id}
+    if bad:
+        raise RuntimeError(f"ground_station filter not applied: got stations {sorted(bad)[:5]}")
+    return res
 
 
-def build_candidates(n_stations: int = 5, max_pages: int = 1) -> pd.DataFrame:
-    sats = [s for s in load_config()["satellites"] if s["orbit_class"] in ("VLEO", "LEO")]
-    stations = nearest_online_stations(top=n_stations)
-    rows, throttled = [], None
-    for _, st in stations.iterrows():
-        for s in sats:
-            n, capped = None, None
-            if throttled is None:
-                try:
-                    n, capped = count_good(int(st.station_id), int(s["norad"]), max_pages)
-                except Throttled as exc:
-                    throttled = exc
+def build_candidates(n_stations: int = 3, max_pages: int = 5) -> pd.DataFrame:
+    """Count good observations per NORAD ID locally, for the n nearest online stations."""
+    listed = {int(s["norad"]): s for s in load_config()["satellites"]}
+    rows = []
+    for _, st in nearest_online_stations(top=n_stations).iterrows():
+        res = station_good_obs(int(st.station_id), max_pages)
+        obs = pd.DataFrame(res["items"])
+        if obs.empty:
+            continue
+        for norad, g in obs.groupby("norad_cat_id"):
             rows.append({"station_id": st.station_id, "station_name": st.station_name,
-                         "distance_km": st.distance_km, "norad": s["norad"], "sat_name": s["name"],
-                         "orbit_class": s["orbit_class"], "n_good": n, "capped": capped})
-    if throttled:
-        print(f"WARNING: {throttled}; table is partial (n_good empty). Re-run later: "
-              "cached queries are not repeated.")
+                         "distance_km": st.distance_km, "norad": int(norad),
+                         "sat_name": str(g["tle0"].dropna().iloc[0]).removeprefix("0 ").strip()
+                         if g["tle0"].notna().any() else "",
+                         "in_config": int(norad) in listed, "n_good": len(g),
+                         "max_el_best_deg": g["max_altitude"].max(),
+                         "first_start_utc": g["start"].min(), "last_start_utc": g["start"].max(),
+                         "station_obs_fetched": len(obs), "pages": res["pages"],
+                         "capped": res["truncated"], "fetched_utc": res["fetched_utc"]})
     df = pd.DataFrame(rows).sort_values(["n_good", "distance_km"], ascending=[False, True])
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     out = TABLES_DIR / "satnogs_candidates.csv"
     df.to_csv(out, index=False)
-    print(f"wrote {out}")
+    print(f"wrote {out} ({len(df)} station-satellite pairs)")
     return df
 
 
+def select_observations(n_sats: int = 2, n_obs: int = 15, n_waterfalls: int = 3) -> pd.DataFrame:
+    """Pick the n_sats (station, satellite) pairs with most good observations; keep the n_obs
+    newest observations of each (full metadata, from the cached station listing - no new API
+    request) and download the waterfall PNGs of the n_waterfalls highest-elevation ones."""
+    cand = pd.read_csv(TABLES_DIR / "satnogs_candidates.csv")
+    picks = cand.drop_duplicates("norad").head(n_sats)
+    keep = []
+    for _, c in picks.iterrows():
+        items = station_good_obs(int(c.station_id), int(c.pages))["items"]
+        obs = sorted((o for o in items if o["norad_cat_id"] == c.norad),
+                     key=lambda o: o["start"], reverse=True)[:n_obs]
+        top = sorted(obs, key=lambda o: -(o["max_altitude"] or 0))[:n_waterfalls]
+        for o in obs:
+            o["waterfall_file"] = None
+            if o in top and o.get("waterfall"):
+                o["waterfall_file"] = download_waterfall(o)
+        keep += obs
+    path = CACHE_DIR / "wp5_observations.json"
+    path.write_text(json.dumps(keep, indent=1), encoding="utf-8")
+    df = pd.DataFrame(keep)
+    print(f"wrote {path}: {len(df)} observations; waterfalls: {df.waterfall_file.notna().sum()}")
+    return df
+
+
+def download_waterfall(o: dict) -> str:
+    """Waterfall PNG (static file on SatNOGS object storage, not an API call); cached."""
+    wdir = CACHE_DIR / "waterfalls"
+    wdir.mkdir(parents=True, exist_ok=True)
+    path = wdir / f"waterfall_{o['id']}.png"
+    if not path.exists():
+        r = _get(o["waterfall"])
+        path.write_bytes(r.content)
+        print(f"  downloaded {path.name} ({len(r.content) / 1e3:.0f} kB)")
+    return str(path.relative_to(RAW_DIR.parent.parent)).replace("\\", "/")
+
+
+def load_selected() -> pd.DataFrame:
+    return pd.DataFrame(json.loads((CACHE_DIR / "wp5_observations.json").read_text(encoding="utf-8")))
+
+
 def main() -> None:
+    global OFFLINE
     ap = argparse.ArgumentParser(prog="python -m iupass.satnogs")
+    ap.add_argument("--offline", action="store_true", help="use the cache only; fail on a cache miss")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("stations")
     s.add_argument("--top", type=int, default=10)
     c = sub.add_parser("candidates")
-    c.add_argument("--stations", type=int, default=5)
-    c.add_argument("--max-pages", type=int, default=1,
-                   help="pages of 25 per (station, satellite); 1 page = count capped at 25")
+    c.add_argument("--stations", type=int, default=3)
+    c.add_argument("--max-pages", type=int, default=5, help="pages of 25 observations per station")
+    sub.add_parser("select")
     args = ap.parse_args()
+    OFFLINE = args.offline
     with pd.option_context("display.width", 160, "display.max_colwidth", 40):
+        if args.cmd == "select":
+            df = select_observations()
+            print(df[["id", "norad_cat_id", "station_name", "start", "end", "max_altitude",
+                      "waterfall_status", "waterfall_file"]].to_string(index=False))
+            return
         if args.cmd == "stations":
             print(nearest_online_stations(args.top).to_string(index=False))
         else:

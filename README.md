@@ -16,14 +16,14 @@ python -m venv .venv
 ```
 
 `run_all.py` rebuilds every figure and table from the committed data in `data/raw/`
-(no network access; ~1.5 min). New data are fetched only by explicit commands:
+(no network access; ~2 min). New data are fetched only by explicit commands:
 
 | Command | What it does |
 |---|---|
 | `python -m iupass.fetch celestrak [--refresh]` | CelesTrak TLE snapshot → `data/raw/celestrak/`, `data/manifest.csv` (cached; `--refresh` only re-downloads files older than 2 h) |
 | `python -m iupass.fetch spacetrack` | Space-Track `gp_history` (10 days) for `tle_age.satellites` – **one** login + **one** query; credentials from `.env` (`SPACETRACK_USER`, `SPACETRACK_PASS`, never committed) |
 | `python -m iupass.fetch dedupe` | remove re-issued duplicate epochs from cached Space-Track files and the manifest |
-| `python -m iupass.satnogs stations` / `candidates` | nearest online SatNOGS stations / count of `good` observations (responses cached in `data/raw/satnogs/`) |
+| `python -m iupass.satnogs stations` / `candidates` / `select` | nearest online SatNOGS stations; `good` observations of the 3 nearest (one query per station, ≤ 5 pages, ≥ 2 s apart, counted per NORAD locally); newest 15 observations of the top-2 satellites + waterfalls of the 3 highest passes each. All cached in `data/raw/satnogs/`; `--offline` forbids any request |
 | `python -m iupass predict --norad 25544 --days 7` | pass table (AOS/TCA/LOS in UTC+7, max El, Doppler UHF/S/X) for any satellite |
 
 ## Repository layout
@@ -35,9 +35,11 @@ iupass/frames.py     TEME→ECEF (GMST-82, ω×r), WGS-84, ENU, Az/El/range/rang
 iupass/kepler.py     two-body propagator (Kepler eq. by Newton, f-g functions), RIC errors, J2 rates  (own code)
 iupass/passes.py     pass finder: coarse scan + Brent, TCA from ρ̇ = 0, max-El, Doppler  (own code)
 iupass/tle_age.py    WP4: errors of old TLEs vs the newest one, manoeuvre detection
-iupass/satnogs.py    WP5: SatNOGS Network API (stations, observations)
+iupass/satnogs.py    WP5: SatNOGS Network API (stations, observations, waterfall download)
+iupass/wp5.py        WP5: tier 1 (pass windows) and tier 2 (waterfall residual-Doppler fit)
 iupass/plots.py      figures; iupass/cli.py  command-line predictor
-tests/test_core.py   frames vs skyfield, passes vs find_events, GEO Doppler, periods, Kepler, de-dup
+tests/test_core.py   frames vs skyfield, passes vs find_events, GEO Doppler, periods, Kepler, de-dup,
+                     waterfall axis calibration, SatNOGS offline guard
 demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
 ```
 
@@ -52,7 +54,9 @@ demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
 | `outputs/figures/wp3_pass_gantt_7d.png`, `wp3_skyplot.png`, `wp3_ground_track.png`, `wp3_doppler_curves.png`, `wp3_pass_histograms.png` | `iupass.passes` → `iupass.plots` | 5.3 |
 | `outputs/tables/passes_vs_skyfield*.csv` | `iupass.passes` | 5.3 |
 | `outputs/figures/wp4_pointing_error_vs_tle_age.png`, `wp4_ric_iss.png`, `outputs/tables/tle_age_*.csv` | `iupass.tle_age` | 5.4 |
-| `outputs/tables/satnogs_candidates.csv` | `iupass.satnogs candidates` | 5.5 (pending, see below) |
+| `outputs/tables/satnogs_candidates.csv` | `iupass.satnogs candidates` | 3.1, 5.5 |
+| `outputs/figures/wp5_tier1_scatter.png`, `outputs/tables/wp5_tier1_windows.csv` | `iupass.wp5` | 5.5 |
+| `outputs/figures/wp5_waterfall_<obs id>.png`, `outputs/tables/wp5_tier2_waterfall_fits.csv` | `iupass.wp5` | 5.5 |
 | `outputs/figures/demo_pass.gif` | `demo/animate_pass.py` | demo |
 
 ## Main results (snapshot 2026-12-06, window 2026-12-07 → 12-14 UTC)
@@ -73,6 +77,21 @@ demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
   (3 orbit-raising steps, 30 Nov – 3 Dec) and every pre-manoeuvre TLE is off by ~450 km / 25°.
   *TLE age alone does not bound the error – manoeuvres do.*
 
+* **SatNOGS (WP5)**. Nearest online stations: Mahanakorn (Bangkok, 726 km, ID 3068), INSTED
+  (Bangkok, 758 km, ID 5024), HS0ZQS (762 km, ID 4789). Most `good` observations among the 5 newest
+  pages: KNACKSAT-2 (67683, 31 at INSTED, 2026) and NOAA 15 (25338, 19 at Mahanakorn, 2024–25).
+  *Tier 1* (30 observations, SatNOGS station coordinates + the TLE stored in each observation):
+  AOS/LOS agree with the SatNOGS window to a median 0.5 s (NOAA 15 ≤ 1 s; KNACKSAT-2 ≤ 11 s),
+  max El to ≤ 0.5°. The scheduler's horizon is not in the metadata and changed over time
+  (Mahanakorn: 10° in 2024, 0° in 2025, 10° now); it is inferred from our elevation at the window
+  edges. **SatNOGS start/end/max-El are predictions**, so tier 1 only shows that two predictors
+  agree. *Tier 2* (the measurement): the client removes the TLE Doppler while recording, so the
+  waterfall shows the residual `c0 + f_D(t+Δt) − f_D(t)`; fitting Δt to the extracted trace gives
+  for NOAA 15 (137.62 MHz) Δt = +0.21 ± 0.43 s and +0.09 ± 0.57 s, i.e. measured TCA = TLE TCA
+  within 1 s and an in-track error of +1.6 ± 3.2 km / +0.7 ± 4.3 km for 8–11 h old TLEs,
+  consistent with WP4. KNACKSAT-2 (9k6 FSK bursts) leaves no continuous trace; the strong trace in
+  obs 15490258 is rejected (rms 189 Hz, shape not an along-track shift – probably another object).
+
 ## Data sources and limitations
 
 CelesTrak GP API, Space-Track `gp_history`, SatNOGS Network API, Natural Earth 1:110m coastline
@@ -80,6 +99,10 @@ CelesTrak GP API, Space-Track `gp_history`, SatNOGS Network API, Natural Earth 1
 `data/manifest.csv`. Polar motion is neglected; the newest TLE is used as "truth" in WP4 (itself
 ~1 km uncertain); atmospheric refraction is ignored.
 
-**SatNOGS (WP5)**: the API throttles anonymous clients (~60 requests/hour). The observation
-filter is `norad_cat_id`; `satellite__norad_cat_id` is silently ignored by the API. The
-candidate table has not been produced yet and will be added once the API is queried again.
+**SatNOGS (WP5)**: the API throttles anonymous clients (~60 requests/hour), so only 3 stations ×
+≤ 5 pages were queried (snapshot 2026-12-06; counts are capped at 125 per station, see `capped`).
+Waterfall axes are calibrated from the PNG tick marks and the viridis colours are inverted to
+relative power, so resolution is one pixel (~96 Hz × 0.36 s UHF, ~107 Hz × 0.4 s VHF).
+Client 2.x waterfalls carry a UTC axis, which shows the recording starts 1.5–2 s after the
+scheduled start; the NOAA 15 waterfalls (client 1.8) have no UTC axis and are assumed to start
+at the scheduled time, so their Δt has an extra systematic uncertainty of up to ~2 s (≈ 15 km).
