@@ -1,5 +1,5 @@
 # PH035IU – Project 1: Pass Prediction, Ground Tracks & Doppler cho trạm mặt đất IU
-## Kế hoạch học thuật + hướng dẫn thực hiện trong 7 ngày
+## Kế hoạch học thuật + hướng dẫn thực hiện trong 7 ngày (xử lý dữ liệu D1–D3, viết báo cáo D4–D7)
 
 > File này dành cho cả nhóm **và** để giao việc cho Claude Code. Phần code để Claude Code viết; file này chỉ nói **làm gì, vì sao, kết quả nên ra sao, và kiểm chứng thế nào**.
 > Quy ước: tính toán nội bộ dùng **UTC**, khi trình bày thì ghi thêm giờ Việt Nam (UTC+7).
@@ -95,7 +95,7 @@ Chỉ viết những gì code thực sự dùng, và mỗi mục gắn với bà
    - **Phần tử TLE là phần tử "trung bình" (mean, theo lý thuyết SGP4), không phải phần tử tức thời (osculating)** → *không được* đưa thẳng phần tử TLE vào propagator Kepler (xem 4.2). Đây là ý học thuật quan trọng, nên nói rõ.
 3. **Hệ tọa độ**: TEME (đầu ra SGP4) → ECEF/ITRF (quay theo GMST, tùy chọn thêm chuyển động cực) → ENU tại trạm → Az/El/Range. Công thức geodetic → ECEF trên WGS-84.
 4. **Hình học tầm nhìn**: góc ở tâm Trái Đất ứng với mask ε: `λ = arccos(R_E·cos ε / (R_E + h)) − ε` → bán kính vùng phủ trên mặt đất; dùng để vẽ vòng tầm nhìn trên bản đồ.
-5. **Doppler**: `ρ̇ = (ρ⃗ · v⃗_rel) / |ρ⃗|`, với `f_D = −f₀ · ρ̇ / c`. Vận tốc tương đối tính trong ECEF: `v_ECEF = R·v_TEME − ω_E × r_ECEF` (**quên số hạng ω×r là lỗi kinh điển**: GEO sẽ ra Doppler giả cỡ ~3 km/s).
+5. **Doppler**: `ρ̇ = (ρ⃗ · v⃗_rel) / |ρ⃗|`, với `f_D = −f₀ · ρ̇ / c`. Vận tốc tương đối tính trong ECEF: `v_ECEF = R·v_TEME − ω_E × r_ECEF` (**quên số hạng ω×r là lỗi kinh điển**: vệ tinh GEO có vận tốc quán tính ~3,07 km/s, nhưng nhìn từ IU chỉ phần chiếu lên đường ngắm mới thành range-rate giả, ≈ 0,22 km/s, tương đương Doppler giả ~6 kHz ở X-band, trong khi giá trị đúng < 20 Hz).
 6. **Búp sóng ăng-ten**: `θ_3dB ≈ 70 λ/D` → liên hệ sai số trỏ với tổn hao trỏ: `L ≈ 12·(Δθ/θ_3dB)² dB`.
 
 Tài liệu tham khảo cốt lõi (IEEE style):
@@ -230,25 +230,64 @@ iu-pass-predictor/
 
 ---
 
-## 6. Lịch 7 ngày + phân vai
+## 6. Lịch RÚT GỌN: xử lý dữ liệu xong trong 3 ngày (D1–D3), D4–D7 viết báo cáo
 
-Phân vai theo mảng để bảng đóng góp (Appendix B) cụ thể và ai cũng trả lời được phần mình:
-- **A – Quỹ đạo & hệ tọa độ:** WP1, WP2; viết Chương 2 (lý thuyết) và mục 3–4 tương ứng.
-- **B – Pass & Doppler:** WP3, demo video; viết các mục kết quả WP3, chuẩn bị slide.
-- **C – Kiểm chứng:** WP4, WP5; viết Chương 5–6 (validation, discussion).
-- Cả nhóm: Intro, Conclusion, đọc chéo; **mỗi người phải giải thích được code của người khác** (vấn đáp hỏi bất kỳ ai, bất kỳ phần nào).
+**Nguyên tắc:**
+- **Code freeze cuối D3 (Thứ Ba 08/12).** Sau mốc này chỉ sửa lỗi, không thêm tính năng. Mọi hình/bảng phải sinh lại được bằng `python run_all.py`.
+- **Báo cáo bắt đầu ngay từ D1** với các phần không phụ thuộc kết quả: Ch.2 lý thuyết, Ch.3 dữ liệu & phương pháp, Ch.4 kiến trúc.
+- **1 người điều khiển Claude Code (A).** 2 người còn lại vừa viết, vừa kiểm tra số liệu ngay khi có hình (so với "kết quả mong đợi" ở mục 4).
+- Mỗi prompt chạy xong → kiểm tra nhanh → `git commit` + `git push`, rồi mới chạy prompt tiếp.
 
-| Ngày | Việc chính | Đầu ra cuối ngày |
+**Phân vai** (để Appendix B cụ thể; vấn đáp có thể hỏi bất kỳ ai về bất kỳ phần nào):
+- **A – Quỹ đạo & hệ tọa độ + điều khiển Claude Code:** WP1, WP2; viết mục kết quả 5.1–5.2.
+- **B – Pass & Doppler + demo:** WP3, video demo; viết Ch.2 (lý thuyết) và mục 5.3.
+- **C – Kiểm chứng:** WP4, WP5; viết Ch.3 (dữ liệu), mục 5.4–5.5, Ch.6.
+
+| Ngày | Claude Code (A) | Viết báo cáo / kiểm tra (B, C) |
 |---|---|---|
-| **D1** | Chốt tọa độ IU, danh sách vệ tinh, **đăng ký Space-Track**; Claude Code dựng repo + fetch TLE; truy vấn SatNOGS chọn trạm & vệ tinh | Snapshot TLE + manifest; danh sách trạm SatNOGS; 1 trang "data feasibility" (dùng làm mục 3.1 báo cáo) |
-| **D2** | frames.py + kepler.py + kiểm chứng với skyfield | Hình: histogram sai lệch hệ tọa độ, sai số Kepler RIC, kiểm tra J2 |
-| **D3** | passes.py + Doppler + lịch 7 ngày | CSV lịch pass; Gantt, sky plot, ground track, Doppler |
-| **D4** | WP4 (tuổi TLE) + WP5 tầng 1; **bắt đầu viết báo cáo** (Ch.1–3 song song) | Hình tuổi TLE vs HPBW; scatter SatNOGS |
-| **D5** | WP5 tầng 2 (waterfall + Doppler) + video demo; viết Ch.4–5 | Waterfall có đường cong chồng lên; MP4 demo |
-| **D6** | Viết Ch.6–7, abstract, phụ lục; dọn code, README, `run_all.py` chạy sạch trên máy khác | Bản nháp hoàn chỉnh; clone repo mới chạy lại ra đúng hình |
-| **D7** | Soát lỗi, đối chiếu từng hình có câu giải thích; slide; tập vấn đáp | Nộp: report + code + demo |
+| **D1 – CN 06/12** (chiều–tối) | Prompt ngày 1 (đang chạy) → **Prompt P1** | B: Ch.2 lý thuyết · C: Ch.3.1 nguồn dữ liệu, ghi URL + ngày tải |
+| **D2 – T2 07/12** | **Prompt P2** (Kepler, pass, Doppler, lịch 7 ngày) | B: kiểm tra số liệu kỳ vọng (ISS ~92 phút; VINASAT El ≈ 58°/Az ≈ 112°; Doppler ~±10/48/180 kHz) · C: Ch.3.2–3.3, Ch.4 |
+| **D3 – T3 08/12** | **Prompt P3** (tuổi TLE, SatNOGS, run_all, README, video) → **CODE FREEZE** | A: clone repo vào thư mục mới, chạy `run_all.py` kiểm tra · B, C: chọn hình cho báo cáo |
+| **D4 – T4 09/12** | — | Ch.5 kết quả & kiểm chứng (mỗi người viết phần WP của mình) |
+| **D5 – T5 10/12** | (chỉ sửa lỗi nếu cần) | Ch.6 thảo luận, Ch.1, Ch.7, abstract, phụ lục, bảng đóng góp, tuyên bố AI |
+| **D6 – T6 11/12** | — | Bản nháp hoàn chỉnh; đọc chéo; kiểm tra mọi hình có caption + 1 câu giải thích; tập vấn đáp (mục 9) |
+| **D7 – T7 12/12** | — | Sửa cuối, xuất PDF, nộp report + ảnh/video demo + link repo |
 
-**Quy tắc chống trễ:** hết ngày nào mà WP chưa xong thì giữ bản đơn giản nhất chạy được và đi tiếp. Không để báo cáo dồn vào ngày cuối; từ D4 phải viết song song.
+Nếu D3 không kịp: cắt theo thứ tự ở mục 10. **Không lùi code freeze quá sáng D4.**
+
+### 6.1 Prompt pack cho Claude Code (chạy theo thứ tự)
+
+**P1 – chạy tiếp sau prompt ngày 1, tối D1:**
+```
+Đọc PROJECT1_PLAN.md (mục 4.1, 4.2, 4.4, 4.5). Tiếp tục:
+1. Hoàn tất manifest.csv cho 20+ vệ tinh, đủ 4 loại quỹ đạo; in bảng kiểm tra chu kỳ.
+2. Chọn tập vệ tinh cho WP4: ISS, VNREDSat-1, 1 vệ tinh VLEO khác, 1 GPS, VINASAT-1 (thêm 1–2 nếu dễ). Tải MỘT LẦN từ Space-Track gp_history TLE 10 ngày gần nhất của các vệ tinh này, lưu data/raw/spacetrack/, ghi vào manifest. Tôn trọng giới hạn truy vấn.
+3. SatNOGS: chọn trạm online gần IU nhất có nhiều quan trắc good của 1–2 vệ tinh trong danh sách; tải metadata 10–15 quan trắc good gần nhất + ảnh waterfall của 3 quan trắc có max elevation cao nhất vào data/raw/satnogs/. Xuất outputs/tables/satnogs_candidates.csv.
+4. Hoàn thiện iupass/frames.py (TEME→ECEF qua GMST, WGS-84, ENU, Az/El/Range, range-rate có số hạng ω×r) + test so với skyfield cho mọi vệ tinh; xuất histogram sai lệch Az/El/Range vào outputs/figures/.
+5. Unit test: GEO Doppler ≈ 0; look angle VINASAT-1 từ IU ≈ El 58°, Az 112°.
+Báo kết quả ngắn gọn, kèm các số liệu chính.
+```
+
+**P2 – D2:**
+```
+Đọc PROJECT1_PLAN.md (mục 4.2, 4.3). Làm:
+1. iupass/kepler.py: propagator 2 vật tự viết (Newton cho phương trình Kepler), khởi tạo từ state SGP4 tại epoch; vẽ thêm trường hợp khởi tạo từ phần tử TLE trung bình để so sánh. Sai số RIC 0–7 ngày cho 1 vệ tinh mỗi loại quỹ đạo; so ΔRAAN sau 1 ngày với công thức J2. Xuất hình + bảng.
+2. iupass/passes.py: tìm pass mask 10° (quét thô + Brent, max-El/TCA), Doppler + Doppler rate tại 437 MHz / 2.2 GHz / 8.2 GHz; lịch 7 ngày cho mọi vệ tinh → outputs/tables/pass_schedule_7d.csv (giờ UTC và giờ VN); GEO ghi "luôn nhìn thấy".
+3. Kiểm chứng pass với skyfield find_events → bảng sai lệch AOS/LOS/max-El.
+4. Hình: Gantt 7 ngày, sky plot ISS + VNREDSat-1, ground track 1 ngày + vòng tầm nhìn 10°, đường Doppler 3 băng (pass cao vs pass thấp), histogram max-El/thời lượng theo loại quỹ đạo.
+5. CLI: python -m iupass predict --norad 25544 --days 7.
+Mỗi hình kèm 1 câu "người đọc cần chú ý gì" in ra console (dùng cho caption). Báo kết quả ngắn gọn.
+```
+
+**P3 – D3:**
+```
+Đọc PROJECT1_PLAN.md (mục 4.4, 4.5, 8). Làm:
+1. iupass/tle_age.py: với tập WP4, lấy TLE tuổi ~1/3/7 ngày so với TLE mới nhất; truyền tới cùng thời điểm trong t_ref ± 12 h; tính sai số trỏ góc từ IU (góc trên mặt cầu, chỉ khi El > 10°), sai số RIC, sai số Doppler X-band. Hình chính: sai số trỏ cực đại theo tuổi TLE, có kẻ ngang HPBW/2 của UHF/S/X (mục 2.1). Xuất bảng.
+2. iupass/satnogs.py: tầng 1 – dự đoán AOS/LOS/max-El bằng tọa độ trạm SatNOGS + TLE gần thời điểm quan trắc, so với metadata (scatter + bảng). Tầng 2 – với 1–2 waterfall, chồng đường cong Doppler dự đoán lên ảnh; ước lượng TCA đo được, quy ra sai số in-track.
+3. run_all.py chạy toàn bộ pipeline chỉ từ data/raw (không tải lại), sinh mọi hình/bảng. README: cài đặt, 1 lệnh tái lập, bảng hình ↔ script, nguồn dữ liệu.
+4. demo/animate_pass.py: video MP4 60–90 s một pass ISS qua IU (bản đồ + sky plot + Doppler 3 băng, giờ VN) → outputs/demo/.
+5. Chạy run_all.py từ đầu để xác nhận. Liệt kê toàn bộ hình/bảng đã tạo kèm 1 câu diễn giải mỗi hình.
+```
 
 ---
 
@@ -290,7 +329,7 @@ Phân vai theo mảng để bảng đóng góp (Appendix B) cụ thể và ai c�
 
 1. Vì sao không đưa thẳng phần tử TLE vào propagator Kepler?
 2. TEME là gì, khác ECEF ở đâu? Vì sao cần GMST?
-3. Vì sao GEO có Doppler ≈ 0 mà nếu quên ω×r lại ra giá trị lớn?
+3. Vì sao GEO có Doppler ≈ 0 mà nếu quên ω×r lại ra range-rate giả ≈ 0,22 km/s (không phải 3,07 km/s)?
 4. Vì sao Doppler ở X-band lớn hơn UHF? Doppler rate lớn nhất ở đâu trong pass?
 5. Vì sao sai số TLE chủ yếu theo in-track? Vì sao VLEO tệ nhất?
 6. Max elevation trong metadata SatNOGS có phải số đo không? Vậy nhóm đo được gì thật?
