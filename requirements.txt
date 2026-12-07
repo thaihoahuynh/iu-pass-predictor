@@ -8,3 +8,4 @@ requests>=2.34
 scipy>=1.18
 pyyaml>=6.0
 python-dotenv>=1.2
+imageio-ffmpeg>=0.8   # optional: bundled ffmpeg for the MP4 demo

@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import time
 from datetime import datetime, timezone
 
@@ -36,7 +37,7 @@ class Throttled(RuntimeError):
         super().__init__(f"SatNOGS throttled this client for {delay_s:.0f} s")
         self.delay_s = delay_s
 
-OFFLINE = False   # set by --offline (run_all.py): a cache miss is an error, never a request
+OFFLINE = os.environ.get("IUPASS_OFFLINE") == "1"   # set by --offline (run_all.py): a cache miss is an error, never a request
 
 _session: requests.Session | None = None
 _last_request = 0.0
@@ -236,7 +237,7 @@ def main() -> None:
     c.add_argument("--max-pages", type=int, default=5, help="pages of 25 observations per station")
     sub.add_parser("select")
     args = ap.parse_args()
-    OFFLINE = args.offline
+    OFFLINE = OFFLINE or args.offline
     with pd.option_context("display.width", 160, "display.max_colwidth", 40):
         if args.cmd == "select":
             df = select_observations()

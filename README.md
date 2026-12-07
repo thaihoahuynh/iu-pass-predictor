@@ -12,11 +12,12 @@ tables also give Vietnam time (UTC+7).
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt pytest
-.venv\Scripts\python run_all.py --tests
+.venv\Scripts\python run_all.py --tests --offline
 ```
 
 `run_all.py` rebuilds every figure and table from the committed data in `data/raw/`
-(no network access; ~2 min). New data are fetched only by explicit commands:
+(no network access; ~12 min, of which ~10 min is rendering the 1080p demo video). With `--offline` any
+cache miss is an error instead of a download. New data are fetched only by explicit commands:
 
 | Command | What it does |
 |---|---|
@@ -40,7 +41,7 @@ iupass/wp5.py        WP5: tier 1 (pass windows) and tier 2 (waterfall residual-D
 iupass/plots.py      figures; iupass/cli.py  command-line predictor
 tests/test_core.py   frames vs skyfield, passes vs find_events, GEO Doppler, periods, Kepler, de-dup,
                      waterfall axis calibration, SatNOGS offline guard
-demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
+demo/animate_pass.py demo animation: 1080p, 24 fps, 75 s MP4 (system ffmpeg or imageio-ffmpeg; GIF fallback)
 ```
 
 ## Figures and tables ← script
@@ -57,7 +58,8 @@ demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
 | `outputs/tables/satnogs_candidates.csv` | `iupass.satnogs candidates` | 3.1, 5.5 |
 | `outputs/figures/wp5_tier1_scatter.png`, `outputs/tables/wp5_tier1_windows.csv` | `iupass.wp5` | 5.5 |
 | `outputs/figures/wp5_waterfall_<obs id>.png`, `outputs/tables/wp5_tier2_waterfall_fits.csv` | `iupass.wp5` | 5.5 |
-| `outputs/figures/demo_pass.gif` | `demo/animate_pass.py` | demo |
+| `outputs/figures/demo_pass.mp4` | `demo/animate_pass.py` | demo |
+| `outputs/FIGURES.md` – captions, "what to notice" and key numbers for every figure/table | (hand-written from the outputs) | all |
 
 ## Main results (snapshot 2026-12-06, window 2026-12-07 → 12-14 UTC)
 
@@ -80,7 +82,7 @@ demo/animate_pass.py demo animation (MP4 with ffmpeg, otherwise GIF)
 * **SatNOGS (WP5)**. Nearest online stations: Mahanakorn (Bangkok, 726 km, ID 3068), INSTED
   (Bangkok, 758 km, ID 5024), HS0ZQS (762 km, ID 4789). Most `good` observations among the 5 newest
   pages: KNACKSAT-2 (67683, 31 at INSTED, 2026) and NOAA 15 (25338, 19 at Mahanakorn, 2024–25).
-  *Tier 1* (30 observations, SatNOGS station coordinates + the TLE stored in each observation):
+  *Tier 1* (33 observations incl. 3 ISS, SatNOGS station coordinates + the TLE stored in each observation):
   AOS/LOS agree with the SatNOGS window to a median 0.5 s (NOAA 15 ≤ 1 s; KNACKSAT-2 ≤ 11 s),
   max El to ≤ 0.5°. The scheduler's horizon is not in the metadata and changed over time
   (Mahanakorn: 10° in 2024, 0° in 2025, 10° now); it is inferred from our elevation at the window

@@ -97,6 +97,12 @@ def classify(perigee_km: float, apogee_km: float, period_min: float) -> str:
 
 
 # ---------------------------------------------------------------- CelesTrak
+def offline_guard(url: str) -> None:
+    """IUPASS_OFFLINE=1 (set by run_all.py --offline): a cache miss is an error, never a download."""
+    if os.environ.get("IUPASS_OFFLINE") == "1":
+        raise RuntimeError(f"offline mode: {url} is not in the cache")
+
+
 def _load_download_log() -> dict:
     return json.loads(DOWNLOAD_LOG.read_text(encoding="utf-8")) if DOWNLOAD_LOG.exists() else {}
 
@@ -111,6 +117,7 @@ def fetch_celestrak_tle(norad: int, session: requests.Session, log: dict,
         if not refresh or age_s < CACHE_MAX_AGE_S:
             return path, False
     url = CELESTRAK_URL.format(norad=norad)
+    offline_guard(url)
     r = session.get(url, timeout=30)
     r.raise_for_status()
     text = r.text.strip()
@@ -355,6 +362,7 @@ def fetch_coastline() -> Path:
     if COASTLINE_PATH.exists():
         return COASTLINE_PATH
     COASTLINE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    offline_guard(COASTLINE_URL)
     r = requests.get(COASTLINE_URL, headers={"User-Agent": USER_AGENT}, timeout=60)
     r.raise_for_status()
     json.loads(r.text)                                  # must be valid GeoJSON

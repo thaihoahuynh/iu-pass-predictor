@@ -2,6 +2,7 @@
 
     .venv\\Scripts\\python run_all.py            # no network access needed (all data cached)
     .venv\\Scripts\\python run_all.py --tests    # also run the regression tests
+    .venv\\Scripts\\python run_all.py --tests --offline   # a cache miss is an error, never a download
 
 New data are fetched only by explicit commands (python -m iupass.fetch celestrak --refresh,
 python -m iupass.fetch spacetrack, python -m iupass.satnogs candidates / select).
@@ -29,6 +30,8 @@ STEPS = [
 ]
 
 if __name__ == "__main__":
+    if "--offline" in sys.argv:
+        ENV["IUPASS_OFFLINE"] = "1"
     if "--tests" in sys.argv:
         STEPS.append(("Regression tests", [PY, "-m", "pytest", "-q", "-W", "ignore::DeprecationWarning"]))
     t_all = time.time()
