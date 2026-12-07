@@ -1,0 +1,6 @@
+norad,name,orbit_class,max_age_tested_days,suspected_maneuvers,usable_age_UHF_days,usable_age_S_days,usable_age_X_days
+25544,ISS (ZARYA),VLEO,8.963691510254586,none,>= 8.96,< 4.58,< 4.00
+59112,SONATE-2,VLEO,9.520822539920056,none,< 3.49,< 2.03,< 0.51
+39160,VNREDSAT 1,LEO,9.495737920058547,11-30 20:00–12-02 01:31 UTC (Δa +0.22 km); 12-02 01:31–12-02 16:16 UTC (Δa +0.23 km); 12-02 19:33–12-03 13:35 UTC (Δa +0.26 km),< 5.12,< 3.14,< 3.14
+40105,GPS BIIF-7 (PRN 09),MEO,8.974197950208628,none,>= 8.97,>= 8.97,>= 8.97
+32767,VINASAT-1,GEO,9.54160596989371,11-26 09:06–11-27 15:46 UTC (Δa -1.27 km); 11-30 04:27–11-30 20:40 UTC (Δa +0.87 km); 12-02 10:51–12-03 06:56 UTC (Δa -1.59 km),>= 9.54,>= 9.54,>= 9.54

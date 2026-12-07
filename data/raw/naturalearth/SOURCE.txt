@@ -1,0 +1,3 @@
+Natural Earth 1:110m coastline (public domain)
+url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_coastline.geojson
+downloaded_utc: 2026-12-06T08:15:32Z
